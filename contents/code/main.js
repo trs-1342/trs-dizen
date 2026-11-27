@@ -712,7 +712,9 @@ function dizTuvaleBak() {
     tuvalKapaliysa(hepsiniDiz, function () { planla(TUVAL_ERTELE); });
 }
 const zamanlayici = tekAtim(BEKLEME, function () { dizTuvaleBak(); }, "dizme");
-const izleyici = tekAtim(IZLEME, function () { baglilariIzle(); }, "izleme");
+// tuval açıkken bağlı pencere (iletişim kutusu) fiziksel ekrana sıkıştırılmaz: ana penceresinden kopmasın.
+// tuval kapanırken pencereler kaydırılır, o değişim izlemeyi yeniden tetikler.
+const izleyici = tekAtim(IZLEME, function () { tuvalKapaliysa(baglilariIzle); }, "izleme");
 
 // Dizmeyi zamanlar. Daha geç bir dizme zaten bekliyorsa (kapanış beklemesi) onu öne çekmez.
 let dizmeZamani = 0;
