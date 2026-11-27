@@ -1572,9 +1572,18 @@ function tuvalKapaliysa(f, acikse) {
             korumali(acikse, "tuval-acik")();
         }
     };
+    // DİKKAT: KWin betiğinden KWin'in KENDİ DBus servisine sorulan soruya yanıt GELMEZ (11-27: dizen tamamen durmuştu).
+    // soru tuvalin durumunu tutan ayrı süreçe (net.trs.Pencere) gider; 150 ms'de yanıt yoksa tuval kapalı sayılır.
+    const sigorta = new QTimer();
+    sigorta.singleShot = true;
+    sigorta.interval = 150;
+    sigorta.timeout.connect(function () { yanit([]); });
+    sigorta.start();
     try {
-        callDBus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "activeEffects", yanit);
+        callDBus("net.trs.Pencere", "/net/trs/Pencere", "net.trs.Pencere", "tuvalAcik",
+                 function (acik) { sigorta.stop(); yanit(acik === true || acik === "true" ? ["trs_tuval"] : []); });
     } catch (hata) {
+        sigorta.stop();
         yanit([]);                                        // soru sorulamadı: eski davranış
     }
 }

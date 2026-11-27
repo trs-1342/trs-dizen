@@ -142,7 +142,10 @@ class Ortam {
                 const a = Array.prototype.slice.call(arguments);
                 o.dbus.push(a);
                 // KWin'in etkin efekt sorusu: o.efektler (tuval açık benzetimi için "trs_tuval")
-                if (a[3] === "activeEffects" && typeof a[a.length - 1] === "function") { a[a.length - 1](o.efektler || []); }
+                // gerçek KWin'de KWin'in kendisine sorulan soruya yanıt gelmez: sahte ortam da yanıtlamaz
+                if (a[3] === "tuvalAcik" && typeof a[a.length - 1] === "function" && !o.servisYok) {
+                    a[a.length - 1]((o.efektler || []).indexOf("trs_tuval") >= 0);
+                }
             },
             print() { o.cikti.push(Array.prototype.join.call(arguments, " ")); },
             trsSinamaKancasi(ic) { o.ic = ic; },
@@ -690,6 +693,13 @@ senaryo("tuval açıkken pencere kapanınca kalanlar zıplamaz, tuval kapanınca
     o.efektler = [];
     o.otur();
     esit(o.yer(a), "tam", "tuval kapanınca tek kalan büyümeli"); hatasiz(o);
+});
+
+senaryo("tuval durum servisi yanıt vermezse dizen yine çalışır (sigorta)", function () {
+    const o = new Ortam(); o.servisYok = true;
+    const a = o.ac({ sinif: "a" }); o.otur(); const b = o.ac({ sinif: "b" }); o.otur();
+    esit(o.yer(a), "sol", "a"); esit(o.yer(b), "sag", "b");
+    o.kapat(b); o.otur(); esit(o.yer(a), "tam", "tek kalan büyümeli"); hatasiz(o);
 });
 
 senaryo("odak taşıması: öne gelen zaten karşı yarıdaysa taşınmaz", function () {

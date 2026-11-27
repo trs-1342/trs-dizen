@@ -294,6 +294,27 @@ def servis():
             d["_oturumYasi"] = oturum_yasi()
             return json.dumps(d)
 
+        @dbus.service.method("net.trs.Pencere", in_signature="", out_signature="as")
+        def efektler(self):
+            # KWin içinden (betik/efekt) KWin'in kendi DBus'ına sorulan soru yanıtsız kalır: etkin efektleri bu süreç okur
+            try:
+                kwin = dbus.SessionBus().get_object("org.kde.KWin", "/Effects")
+                return [str(x) for x in kwin.Get("org.kde.kwin.Effects", "activeEffects",
+                                                  dbus_interface="org.freedesktop.DBus.Properties", timeout=0.2)]
+            except Exception:
+                return []
+
+        @dbus.service.method("net.trs.Pencere", in_signature="", out_signature="b")
+        def tuvalAcik(self):
+            # trs-dizen (KWin betiği) KWin'in kendi DBus'ına soramaz (yanıt gelmez); bu ayrı süreç sorar.
+            try:
+                kwin = dbus.SessionBus().get_object("org.kde.KWin", "/Effects")
+                etkin = kwin.Get("org.kde.kwin.Effects", "activeEffects",          # yöntem değil ÖZELLİK
+                                 dbus_interface="org.freedesktop.DBus.Properties", timeout=0.2)
+                return "trs_tuval" in [str(x) for x in etkin]
+            except Exception:
+                return False
+
         @dbus.service.method("net.trs.Pencere", in_signature="", out_signature="s")
         def durumMetni(self):
             return json.dumps({"olay": durum["olay"], "toplam": ogrenme.toplam, "ff_gizli": durum["ff_gizli"]})
