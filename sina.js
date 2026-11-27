@@ -138,7 +138,12 @@ class Ortam {
         const baglam = {
             workspace: this.workspace, options: this.options, KWin: { MaximizeArea: 2 }, QTimer: QTimer,
             readConfig(ad, varsayilan) { return Object.prototype.hasOwnProperty.call(o.ayar, ad) ? o.ayar[ad] : varsayilan; },
-            callDBus() { o.dbus.push(Array.prototype.slice.call(arguments)); },
+            callDBus() {
+                const a = Array.prototype.slice.call(arguments);
+                o.dbus.push(a);
+                // KWin'in etkin efekt sorusu: o.efektler (tuval açık benzetimi için "trs_tuval")
+                if (a[3] === "activeEffects" && typeof a[a.length - 1] === "function") { a[a.length - 1](o.efektler || []); }
+            },
             print() { o.cikti.push(Array.prototype.join.call(arguments, " ")); },
             trsSinamaKancasi(ic) { o.ic = ic; },
             __simdi() { return o.simdi; }, __rastgele() { return o.rastgele(); }
@@ -662,6 +667,17 @@ senaryo("odak taşıması: alt-tab ile öne gelen, kullandığımla aynı yarıd
     o.odakla(x); o.otur();                                           // alt-tab: x öne geldi (o da sol)
     esit(o.yer(x), "sag", "öne gelen x karşıya (sağ) geçmeli");
     esit(o.yer(f), "sol", "kullandığım firefox yerinde (sol) kalmalı");
+});
+
+senaryo("odak taşıması: trs-tuval açıkken tıklanan pencere yerinden kımıldamaz", function () {
+    const o = new Ortam(); const f = o.ac(FF); const t = o.ac(KON); const x = o.ac(KATE); o.otur();
+    f.kYasla("sol"); x.kYasla("sol"); t.kYasla("sag"); o.otur();
+    o.odakla(f); o.otur();
+    o.efektler = ["trs_tuval"];                                      // tuval açık (uzaklaşılmış)
+    const xi = x.betikIslem;
+    o.odakla(x); o.otur();
+    esit(x.betikIslem, xi, "tuval açıkken x'e dokunulmamalı");
+    esit(o.yer(x), "sol", "x yerinde (sol) kalmalı"); hatasiz(o);
 });
 
 senaryo("odak taşıması: öne gelen zaten karşı yarıdaysa taşınmaz", function () {

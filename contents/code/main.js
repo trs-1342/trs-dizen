@@ -1533,13 +1533,39 @@ function odakDegisti(w) {
     if (!yeni || !once || once === yeni) {
         return;
     }
-    const o = pencereler.get(once);
-    if (!o || o.deleted || w.deleted || !ilgili(w) || !ilgili(o) || !ayniYerde(w, o) || ekranDisi(w) || ekranDisi(o)) {
-        return;
-    }
-    const yw = durduguYer(w);
-    if ((yw === "sol" || yw === "sag") && durduguYer(o) === yw) {
-        karsiTarafaKoy(w, karsi(yw));                     // öne gelen, kullandığımın karşısına (doğrudan)
+    // trs-tuval açıkken (uzaklaşılmış serbest tuval) sol/sağ yarı anlamsız: tıklanan pencere yerinden fırlamasın.
+    // tuvalin açık olduğu KWin'e sorulur (zaman uyumsuz), yanıt gelince koşullar yeniden denetlenir.
+    tuvalKapaliysa(function () {
+        if (sonEtkin !== yeni) {
+            return;                                       // bu arada başka pencere öne geldi
+        }
+        const o = pencereler.get(once);
+        if (!o || o.deleted || w.deleted || !ilgili(w) || !ilgili(o) || !ayniYerde(w, o) || ekranDisi(w) || ekranDisi(o)) {
+            return;
+        }
+        const yw = durduguYer(w);
+        if ((yw === "sol" || yw === "sag") && durduguYer(o) === yw) {
+            karsiTarafaKoy(w, karsi(yw));                 // öne gelen, kullandığımın karşısına (doğrudan)
+        }
+    });
+}
+
+function tuvalKapaliysa(f) {
+    let yanitlandi = false;
+    const yanit = function (liste) {
+        if (yanitlandi) {
+            return;
+        }
+        yanitlandi = true;
+        const l = Array.isArray(liste) ? liste : String(liste || "").split(/[\s,]+/);
+        if (l.indexOf("trs_tuval") < 0) {
+            korumali(f, "odak-tuval")();
+        }
+    };
+    try {
+        callDBus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "activeEffects", yanit);
+    } catch (hata) {
+        yanit([]);                                        // soru sorulamadı: eski davranış
     }
 }
 
