@@ -705,7 +705,13 @@ function tekAtim(ms, is, ad) {
     return t;
 }
 
-const zamanlayici = tekAtim(BEKLEME, function () { hepsiniDiz(); }, "dizme");
+// trs-tuval açıkken dizme ertelenir: tuvalde pencere kapanınca kalanlar gözünün önünde yarımlara zıplamasın.
+// tuval kapanınca (100%) bekleyen dizme yapılır.
+const TUVAL_ERTELE = 700;
+function dizTuvaleBak() {
+    tuvalKapaliysa(hepsiniDiz, function () { planla(TUVAL_ERTELE); });
+}
+const zamanlayici = tekAtim(BEKLEME, function () { dizTuvaleBak(); }, "dizme");
 const izleyici = tekAtim(IZLEME, function () { baglilariIzle(); }, "izleme");
 
 // Dizmeyi zamanlar. Daha geç bir dizme zaten bekliyorsa (kapanış beklemesi) onu öne çekmez.
@@ -734,7 +740,7 @@ const dogrulayici = tekAtim(ISTEK_SURE + 100, function () {
     if (dizmeZamani > Date.now()) {
         return;                                       // bir dizme zaten bekliyor (kapanış beklemesi): o bakacak
     }
-    hepsiniDiz();
+    dizTuvaleBak();
 }, "doğrulama");
 
 function dogrula() {
@@ -1550,7 +1556,7 @@ function odakDegisti(w) {
     });
 }
 
-function tuvalKapaliysa(f) {
+function tuvalKapaliysa(f, acikse) {
     let yanitlandi = false;
     const yanit = function (liste) {
         if (yanitlandi) {
@@ -1559,7 +1565,9 @@ function tuvalKapaliysa(f) {
         yanitlandi = true;
         const l = Array.isArray(liste) ? liste : String(liste || "").split(/[\s,]+/);
         if (l.indexOf("trs_tuval") < 0) {
-            korumali(f, "odak-tuval")();
+            korumali(f, "tuval-kapali")();
+        } else if (acikse) {
+            korumali(acikse, "tuval-acik")();
         }
     };
     try {

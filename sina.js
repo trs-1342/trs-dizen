@@ -680,6 +680,18 @@ senaryo("odak taşıması: trs-tuval açıkken tıklanan pencere yerinden kımı
     esit(o.yer(x), "sol", "x yerinde (sol) kalmalı"); hatasiz(o);
 });
 
+senaryo("tuval açıkken pencere kapanınca kalanlar zıplamaz, tuval kapanınca dizilir", function () {
+    const o = new Ortam(); const a = o.ac({ sinif: "a" }); o.otur(); const b = o.ac({ sinif: "b" }); o.otur();
+    esit(o.yer(a), "sol", "a başta");
+    o.efektler = ["trs_tuval"];
+    const ai = a.betikIslem;
+    o.kapat(b); o.otur();
+    esit(a.betikIslem, ai, "tuval açıkken a'ya dokunulmamalı");
+    o.efektler = [];
+    o.otur();
+    esit(o.yer(a), "tam", "tuval kapanınca tek kalan büyümeli"); hatasiz(o);
+});
+
 senaryo("odak taşıması: öne gelen zaten karşı yarıdaysa taşınmaz", function () {
     const o = new Ortam(); const f = o.ac(FF); const t = o.ac(KON); const x = o.ac(KATE); o.otur();
     f.kYasla("sol"); x.kYasla("sag"); t.kYasla("sag"); o.otur();
